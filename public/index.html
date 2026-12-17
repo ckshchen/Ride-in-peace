@@ -26,7 +26,14 @@ button:active{transform:translateY(1px)}
 #board603 .mine{color:#75f1c7;background:#164649}
 @media(max-width:650px){#cover{position:fixed;z-index:20}#trip{flex-wrap:wrap}}
 #pad604{display:none}
-@media (orientation:landscape) and (any-pointer:coarse) and (max-height:850px){
+#mode614{display:flex;gap:4px;padding:4px;background:#061e2b;border-radius:10px;margin:8px 0 5px}
+#mode614 button{flex:1;min-width:0;padding:10px 0;color:#cce3ed;background:transparent;border:1px solid transparent;border-radius:7px;font:bold 14px system-ui;cursor:pointer}
+#mode614 button[aria-pressed=true]{background:#1b4a54;color:#86ffdc;border-color:#75f1c7}
+#mode614 button:focus-visible{outline:2px solid #ffdd99}
+#hint604{display:block;color:#b0ddec;margin:5px 0 10px;font-size:13px}
+#cover{overflow:auto;align-content:safe center}
+@media(max-height:480px){#cover{position:fixed;inset:0;z-index:20}#panel603{padding:10px;margin:auto}#panel603 h2{font-size:18px;margin:3px 0}#mode614 button{padding:7px 0}}
+#tests{display:none!important}</style><style id="touchStyle614" media="not all">
  body{overflow:hidden;overscroll-behavior:none}
  #tests,#turns,#info,#desktop604,#track,#record{display:none!important}
  #stage604{position:fixed!important;inset:0;display:grid;place-items:center;background:radial-gradient(#215261,#071822)}
@@ -49,10 +56,14 @@ button:active{transform:translateY(1px)}
  #pad604 #gas604{background:#75f1c7;color:#062a30;width:calc(var(--unit)*1.24);height:calc(var(--unit)*1.24)}
  #pad604 #rev604{border-color:#ffcc90;color:#ffdcac}
  #pad604 button.held{filter:brightness(1.4);box-shadow:0 0 0 4px #fff9,inset 0 4px 6px #0005}
-}
-@media(any-pointer:coarse){#hint604{display:block!important;color:#b0ddec;margin-bottom:6px}}#tests{display:none!important}</style><main><div id="turns"><span id="nav549"></span><small>A 左轉 · D 右轉 · R 倒車時可按 A／D 轉向</small></div><section id="trip"><strong id="distance"></strong><div id="track"><div id="fill"></div></div><span id="goal"></span><span id="record"></span><button id="pause" disabled>暫停</button></section><div id="stage604" style="position:relative"><canvas id="road" width="960" height="600" tabindex="0"></canvas><div id="cover"><div id="panel603">
+@media(orientation:portrait){#pad604{--unit:min(16vw,74px)}#pad604 div{gap:2vw}#stage604 #pad604 button{font-size:14px}}
+#tests{display:none!important}</style><style>#tests{display:none!important}</style><main><div id="turns"><span id="nav549"></span><small>A 左轉 · D 右轉 · R 倒車時可按 A／D 轉向</small></div><section id="trip"><strong id="distance"></strong><div id="track"><div id="fill"></div></div><span id="goal"></span><span id="record"></span><button id="pause" disabled>暫停</button></section><div id="stage604" style="position:relative"><canvas id="road" width="960" height="600" tabindex="0"></canvas><div id="cover"><div id="panel603">
 <small style="color:#75f1c7;letter-spacing:3px">RIDE IN PEACE　/　通勤挑戰</small>
-<h2 id="title603">今天能準時打卡嗎？</h2><small id="hint604" style="display:none">手機請橫放・按住倒車先煞車再後退，可搭配搖桿轉向</small>
+<h2 id="title603">今天能準時打卡嗎？</h2><div id="mode614" role="group" aria-label="操作模式">
+<button type="button" data-mode="auto">自動偵測</button>
+<button type="button" data-mode="desktop">電腦模式</button>
+<button type="button" data-mode="mobile">手機模式</button>
+</div><small id="hint604" role="status"></small>
 <div id="summary603"></div>
 <div id="entry603"><label for="name603">騎士暱稱</label> <input id="name603" maxlength="10" autocomplete="off" placeholder="請輸入名字，可用中文" required></div>
 <button id="start">開始騎乘 →</button>
@@ -2092,7 +2103,24 @@ for(const b of document.querySelectorAll('#pad604 button')){
 }
 window.addEventListener('blur',clear604);
 window.addEventListener('orientationchange',clear604);
-matchMedia('(orientation:landscape)').addEventListener('change',clear604);
+const coarse614=matchMedia('(any-pointer:coarse)'),wide614=matchMedia('(orientation:landscape)');
+const choices614=[...document.querySelectorAll('#mode614 button')];
+let mode614='auto';
+try{const m=localStorage.getItem('ride.controls');if(choices614.some(el=>el.dataset.mode===m))mode614=m}catch{}
+function apply614(){
+ clear604();
+ const touch=mode614==='mobile'||mode614==='auto'&&(coarse614.matches||navigator.maxTouchPoints>0);
+ $('touchStyle614').media=touch?'all':'not all';
+ for(const el of choices614)el.setAttribute('aria-pressed',String(el.dataset.mode===mode614));
+ $('hint604').textContent=(mode614==='auto'?(touch?'手機模式 · ':'電腦模式 · '):'')+(touch?(wide614.matches?'左側搖桿轉向，按住倒車先煞車再後退':'請將手機橫放，使用搖桿與觸控按鈕'):'W 加速 · A / D 轉向 · S 煞車 · R 倒車 · 空白鍵喇叭');
+}
+for(const el of choices614)el.onclick=()=>{
+ mode614=el.dataset.mode;
+ try{localStorage.setItem('ride.controls',mode614)}catch{}
+ apply614()
+};
+for(const query of [coarse614,wide614])if(query.addEventListener)query.addEventListener('change',apply614);else query.addListener(apply614);
+apply614();
 function mobile604(){
  keys.mobileReverse=$('rev604').classList.contains('held');
  keys.mobileGas=!keys.mobileReverse&&$('gas604').classList.contains('held')
